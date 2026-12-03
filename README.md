@@ -26,6 +26,8 @@ entity: sensor.pv_power
 ```yaml
 type: custom:washer-gauge-card
 entity: sensor.washing_machine_power
+phase: sensor.washer_job_state        # optional
+end: sensor.washer_completion_time    # optional
 ```
 
 ```yaml
@@ -77,6 +79,8 @@ soc: sensor.battery_soc
 | `off_threshold` | `5` | `washer` / `dishwasher`: below this power (W) the appliance is OFF |
 | `heat_threshold` | `1200` | `washer` / `dishwasher`: above this power (W) the phase is HEAT |
 | `spin_threshold` | `250` | `washer`: between this and `heat_threshold` the phase is SPIN |
+| `phase` | — | `washer` / `dishwasher`: optional job-state sensor (e.g. SmartThings `sensor.*_washer_job_state`); the display then shows the real phase (WEIGH, WASH, RINSE, SPIN, DRY, END…) |
+| `end` | — | `washer` / `dishwasher`: optional completion-time sensor; shows the remaining time next to the power |
 | `show_style` | `false` | Show the style name under the label |
 
 Tapping the card opens the entity's more‑info dialog.

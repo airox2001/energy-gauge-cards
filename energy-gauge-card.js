@@ -2,7 +2,7 @@
  * https://github.com/airox2001/energy-gauge-cards
  * Styles: glass, sport, futuristic, industrial, factory, solar, inverter, washer, dishwasher, wave
  */
-const EGC_VERSION = "1.2.0";
+const EGC_VERSION = "1.3.0";
 
 class EnergyGaugeCard extends HTMLElement {
   setConfig(c){
@@ -23,7 +23,7 @@ class EnergyGaugeCard extends HTMLElement {
     const c=this.c, s=h.states[c.entity]; const v=s?parseFloat(s.state):NaN; const val=isNaN(v)?0:v;
     const p=Math.max(0,Math.min(1,(val-c.min)/(c.max-c.min))); const nome=c.name||(s?s.attributes.friendly_name:c.entity);
     const u=c.unit||(s&&s.attributes.unit_of_measurement)||''; const txt=isNaN(v)?'--':Math.round(v);
-    const ex=(c.pv&&h.states[c.pv]?h.states[c.pv].state:'')+'|'+(c.soc&&h.states[c.soc]?h.states[c.soc].state:''); const k=c.style+txt+nome+ex; if(k===this._k) return; this._k=k;
+    const sv=e=>(e&&h.states[e]?h.states[e].state:''); const ex=sv(c.pv)+'|'+sv(c.soc)+'|'+sv(c.phase)+'|'+sv(c.end)+'|'+(c.end?Math.round(Date.now()/60000):''); const k=c.style+txt+nome+ex; if(k===this._k) return; this._k=k;
     const cc=this.col(p); let body='', css='';
     if(c.style==='glass'){
       const a0=-225, ang=a0+270*p; let t='';
@@ -88,14 +88,19 @@ class EnergyGaugeCard extends HTMLElement {
       css='ha-card{background:transparent;box-shadow:none;border:none}';
     } else if(c.style==='washer'||c.style==='dishwasher'){
       const Lr=2*Math.PI*90*0.75, o=Lr*(1-p), hs=c.heat_threshold||1200, ss=c.spin_threshold||250;
-      const on=val>(c.off_threshold||5), heat=on&&val>hs, spin=c.style==='washer'&&on&&!heat&&val>ss;
-      const ph=!on?'OFF':heat?'HEAT':spin?'SPIN':'WASH', pc=!on?'#556':heat?'#FF5A3C':'#4FD8FF';
+      const PH={none:'OFF',stop:'OFF',weight_sensing:'WEIGH',weightSensing:'WEIGH',pre_wash:'PRE',preWash:'PRE',wash:'WASH',ai_wash:'WASH',air_wash:'AIR',rinse:'RINSE',ai_rinse:'RINSE',spin:'SPIN',ai_spin:'SPIN',drying:'DRY',cooling:'COOL',finish:'END',wrinkle_prevent:'END',wrinklePrevent:'END',delay_wash:'DELAY',delayWash:'DELAY',freeze_protection:'OFF',run:'WASH',pause:'PAUSE'};
+      const js=sv(c.phase), jp=js&&js!=='unavailable'&&js!=='unknown'?(PH[js]||js.slice(0,5).toUpperCase()):null;
+      let on=val>(c.off_threshold||5), heat=on&&val>hs, spin=c.style==='washer'&&on&&!heat&&val>ss, ph;
+      if(jp){ on=!['OFF','END','DELAY','PAUSE'].includes(jp); spin=jp==='SPIN'; heat=on&&val>hs&&!spin; ph=heat&&jp==='WASH'?'HEAT':jp; }
+      else ph=!on?'OFF':heat?'HEAT':spin?'SPIN':'WASH';
+      const rinse=ph==='RINSE', pc=!on?(ph==='END'?'#2EE86C':'#556'):heat?'#FF5A3C':'#4FD8FF';
+      let rem=''; if(c.end&&on){ const m=Math.round((Date.parse(sv(c.end))-Date.now())/60000); if(m>0) rem=m>=60?`${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`:`${m} min`; }
       const ring=`<circle cx="100" cy="100" r="97" fill="#0c0e22"/><circle cx="100" cy="100" r="90" fill="none" stroke="#ffffff1a" stroke-width="8" stroke-linecap="round" stroke-dasharray="${Lr} 999" transform="rotate(135 100 100)"/><circle cx="100" cy="100" r="90" fill="none" stroke="${cc}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${Lr} 999" stroke-dashoffset="${o}" transform="rotate(135 100 100)" style="filter:drop-shadow(0 0 6px ${cc})"/>`;
       const disp=(x,y)=>`<rect x="${x}" y="${y}" width="30" height="11" rx="2" fill="#0a1424"/><text x="${x+15}" y="${y+8.3}" text-anchor="middle" fill="${pc}" font-size="7" font-weight="700" font-family="Courier New,monospace" class="${heat?'bl':''}">${ph}</text>`;
       const bg=`<rect width="200" height="200" fill="url(#wbg)"/><rect x="0" y="163" width="200" height="40" fill="#2a2f48"/>`;
       let sc='', css='';
       if(c.style==='washer'){
-        const rot=spin?0.45:2.8, lvl=spin?136:118;
+        const rot=spin?0.45:2.8, lvl=spin?136:rinse?110:118;
         let bub=''; if(on&&!spin){ [[90,128,0],[106,132,-.7],[98,124,-1.4],[112,126,-.35],[86,134,-1.8]].forEach(([x,y,d])=>{ bub+=`<circle cx="${x}" cy="${y}" r="2.2" fill="none" stroke="#bfe8ff" stroke-width=".8" class="bu" style="animation-delay:${d}s"/>`; }); }
         sc=`${bg}<g class="${spin?'sh':''}">
           <rect x="62" y="164" width="8" height="4" fill="#555"/><rect x="130" y="164" width="8" height="4" fill="#555"/>
@@ -135,7 +140,7 @@ class EnergyGaugeCard extends HTMLElement {
         css=`.arm{animation:ar .9s linear infinite} .a2{animation:ar 1.3s linear infinite reverse} .jt{animation:jt 1.1s ease-out infinite;opacity:0} .st{animation:st 2.4s ease-out infinite;opacity:0}`;
       }
       body=`<svg viewBox="0 0 200 200" width="100%"><defs><clipPath id="cw"><circle cx="100" cy="100" r="78"/></clipPath><clipPath id="dc"><circle cx="100" cy="114" r="30"/></clipPath><clipPath id="dwc"><rect x="63" y="56" width="74" height="102" rx="4"/></clipPath><linearGradient id="wbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2246"/><stop offset="1" stop-color="#3b4270"/></linearGradient></defs>
-        ${ring}<g clip-path="url(#cw)">${sc}</g><text x="100" y="192" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">${txt} ${u}</text></svg>`;
+        ${ring}<g clip-path="url(#cw)">${sc}</g><text x="100" y="192" text-anchor="middle" fill="#fff" font-size="${rem?14:17}" font-weight="700">${txt} ${u}${rem?` · ⏱ ${rem}`:''}</text></svg>`;
       css+=` @keyframes rt{to{transform:rotate(360deg)}} @keyframes wv{to{transform:translateX(-20px)}} @keyframes bu{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-30px);opacity:0}} @keyframes sh{0%,100%{transform:translate(0,0)}25%{transform:translate(.9px,-.6px)}75%{transform:translate(-.9px,.6px)}} @keyframes hg{50%{opacity:.35}} @keyframes bl{50%{opacity:.2}} @keyframes ar{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}} @keyframes jt{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-70px);opacity:0}} @keyframes st{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:.6}100%{transform:translateY(-26px) scale(1.8);opacity:0}}
         .bl{animation:bl 1s ease-in-out infinite} .hg{animation:hg 1.2s ease-in-out infinite} ha-card{background:transparent;box-shadow:none;border:none}`;
     } else if(c.style==='factory'){
