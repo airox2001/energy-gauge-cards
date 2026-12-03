@@ -1,15 +1,15 @@
 /* Energy Gauge Card — animated energy gauges for Home Assistant
  * https://github.com/airox2001/energy-gauge-cards
- * Styles: glass, sport, futuristic, industrial, factory, solar, inverter, washer, dishwasher, wave
+ * Styles: glass, sport, futuristic, industrial, factory, solar, inverter, wave
  */
-const EGC_VERSION = "1.3.0";
+const EGC_VERSION = "1.1.0";
 
 class EnergyGaugeCard extends HTMLElement {
   setConfig(c){
     if(!c||!c.entity) throw new Error('entity is required');
     c=Object.assign({},c);
     // Backward-compatible Italian aliases
-    const IT={lavatrice:'washer',lavastoviglie:'dishwasher',vetro:'glass',sportivo:'sport',futuristico:'futuristic',industriale:'industrial',fabbrica:'factory',parco:'solar',acqua:'wave'};
+    const IT={vetro:'glass',sportivo:'sport',futuristico:'futuristic',industriale:'industrial',fabbrica:'factory',parco:'solar',acqua:'wave'};
     if(c.stile&&!c.style) c.style=c.stile; if(c.inverti!==undefined&&c.invert===undefined) c.invert=c.inverti;
     if(c.altezza&&!c.height) c.height=c.altezza; if(c.mostra_stile!==undefined&&c.show_style===undefined) c.show_style=c.mostra_stile;
     if(IT[c.style]) c.style=IT[c.style];
@@ -23,7 +23,7 @@ class EnergyGaugeCard extends HTMLElement {
     const c=this.c, s=h.states[c.entity]; const v=s?parseFloat(s.state):NaN; const val=isNaN(v)?0:v;
     const p=Math.max(0,Math.min(1,(val-c.min)/(c.max-c.min))); const nome=c.name||(s?s.attributes.friendly_name:c.entity);
     const u=c.unit||(s&&s.attributes.unit_of_measurement)||''; const txt=isNaN(v)?'--':Math.round(v);
-    const sv=e=>(e&&h.states[e]?h.states[e].state:''); const ex=sv(c.pv)+'|'+sv(c.soc)+'|'+sv(c.phase)+'|'+sv(c.end)+'|'+(c.end?Math.round(Date.now()/60000):''); const k=c.style+txt+nome+ex; if(k===this._k) return; this._k=k;
+    const ex=(c.pv&&h.states[c.pv]?h.states[c.pv].state:'')+'|'+(c.soc&&h.states[c.soc]?h.states[c.soc].state:''); const k=c.style+txt+nome+ex; if(k===this._k) return; this._k=k;
     const cc=this.col(p); let body='', css='';
     if(c.style==='glass'){
       const a0=-225, ang=a0+270*p; let t='';
@@ -86,63 +86,6 @@ class EnergyGaugeCard extends HTMLElement {
         <circle cx="100" cy="100" r="8" fill="url(#ott)" stroke="#333"/>
         <ellipse cx="85" cy="62" rx="50" ry="22" fill="#ffffff" opacity=".18" transform="rotate(-25 85 62)"/></svg>`;
       css='ha-card{background:transparent;box-shadow:none;border:none}';
-    } else if(c.style==='washer'||c.style==='dishwasher'){
-      const Lr=2*Math.PI*90*0.75, o=Lr*(1-p), hs=c.heat_threshold||1200, ss=c.spin_threshold||250;
-      const PH={none:'OFF',stop:'OFF',weight_sensing:'WEIGH',weightSensing:'WEIGH',pre_wash:'PRE',preWash:'PRE',wash:'WASH',ai_wash:'WASH',air_wash:'AIR',rinse:'RINSE',ai_rinse:'RINSE',spin:'SPIN',ai_spin:'SPIN',drying:'DRY',cooling:'COOL',finish:'END',wrinkle_prevent:'END',wrinklePrevent:'END',delay_wash:'DELAY',delayWash:'DELAY',freeze_protection:'OFF',run:'WASH',pause:'PAUSE'};
-      const js=sv(c.phase), jp=js&&js!=='unavailable'&&js!=='unknown'?(PH[js]||js.slice(0,5).toUpperCase()):null;
-      let on=val>(c.off_threshold||5), heat=on&&val>hs, spin=c.style==='washer'&&on&&!heat&&val>ss, ph;
-      if(jp){ on=!['OFF','END','DELAY','PAUSE'].includes(jp); spin=jp==='SPIN'; heat=on&&val>hs&&!spin; ph=heat&&jp==='WASH'?'HEAT':jp; }
-      else ph=!on?'OFF':heat?'HEAT':spin?'SPIN':'WASH';
-      const rinse=ph==='RINSE', pc=!on?(ph==='END'?'#2EE86C':'#556'):heat?'#FF5A3C':'#4FD8FF';
-      let rem=''; if(c.end&&on){ const m=Math.round((Date.parse(sv(c.end))-Date.now())/60000); if(m>0) rem=m>=60?`${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`:`${m} min`; }
-      const ring=`<circle cx="100" cy="100" r="97" fill="#0c0e22"/><circle cx="100" cy="100" r="90" fill="none" stroke="#ffffff1a" stroke-width="8" stroke-linecap="round" stroke-dasharray="${Lr} 999" transform="rotate(135 100 100)"/><circle cx="100" cy="100" r="90" fill="none" stroke="${cc}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${Lr} 999" stroke-dashoffset="${o}" transform="rotate(135 100 100)" style="filter:drop-shadow(0 0 6px ${cc})"/>`;
-      const disp=(x,y)=>`<rect x="${x}" y="${y}" width="30" height="11" rx="2" fill="#0a1424"/><text x="${x+15}" y="${y+8.3}" text-anchor="middle" fill="${pc}" font-size="7" font-weight="700" font-family="Courier New,monospace" class="${heat?'bl':''}">${ph}</text>`;
-      const bg=`<rect width="200" height="200" fill="url(#wbg)"/><rect x="0" y="163" width="200" height="40" fill="#2a2f48"/>`;
-      let sc='', css='';
-      if(c.style==='washer'){
-        const rot=spin?0.45:2.8, lvl=spin?136:rinse?110:118;
-        let bub=''; if(on&&!spin){ [[90,128,0],[106,132,-.7],[98,124,-1.4],[112,126,-.35],[86,134,-1.8]].forEach(([x,y,d])=>{ bub+=`<circle cx="${x}" cy="${y}" r="2.2" fill="none" stroke="#bfe8ff" stroke-width=".8" class="bu" style="animation-delay:${d}s"/>`; }); }
-        sc=`${bg}<g class="${spin?'sh':''}">
-          <rect x="62" y="164" width="8" height="4" fill="#555"/><rect x="130" y="164" width="8" height="4" fill="#555"/>
-          <rect x="58" y="40" width="84" height="125" rx="8" fill="#eef1f6" stroke="#9aa3b5" stroke-width="1.5"/>
-          <line x1="58" y1="64" x2="142" y2="64" stroke="#c3c9d6" stroke-width="1.2"/>
-          <circle cx="72" cy="52" r="6" fill="#d7dce6" stroke="#8a93a6"/><line x1="72" y1="52" x2="72" y2="47" stroke="#555" stroke-width="1.5"/>
-          <circle cx="86" cy="52" r="1.8" fill="${on?'#2EE86C':'#667'}" class="${on?'bl':''}"/>${disp(104,46)}
-          <circle cx="100" cy="114" r="38" fill="#cfd5e0" stroke="#8a93a6" stroke-width="3"/><circle cx="100" cy="114" r="31" fill="#0d2a4a"/>
-          <g clip-path="url(#dc)">
-            ${on?`<g class="wv"><path d="M50 ${lvl} q5 -3 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V160 H50 Z" fill="#3fa9f5" opacity=".55"/></g>`:''}
-            <g class="${on?'dr':''}"><ellipse cx="100" cy="130" rx="12" ry="7" fill="#e74c3c"/><ellipse cx="86" cy="118" rx="8" ry="10" fill="#f1c40f"/><ellipse cx="114" cy="116" rx="9" ry="11" fill="#3498db"/><ellipse cx="101" cy="100" rx="11" ry="6" fill="#ecf0f1"/><circle cx="100" cy="114" r="29" fill="none" stroke="#8aa4c8" stroke-width="1" stroke-dasharray="2 4"/></g>
-            ${bub}
-          </g>
-          <ellipse cx="90" cy="100" rx="16" ry="9" fill="#fff" opacity=".22" transform="rotate(-30 90 100)"/>
-          <rect x="138" y="108" width="5" height="12" rx="2" fill="#9aa3b5"/>
-          ${heat?`<rect x="72" y="155" width="56" height="4" rx="2" fill="#FF3B1E" class="hg" style="filter:drop-shadow(0 0 5px #FF3B1E)"/>`:''}</g>`;
-        css=`.dr{transform-origin:100px 114px;animation:rt ${rot}s linear infinite} .wv{animation:wv 1.4s linear infinite} .bu{animation:bu 2.2s ease-in infinite;opacity:0} .sh{animation:sh .12s linear infinite}`;
-      } else {
-        let jets=''; if(on){ [[76,0],[88,-.5],[100,-.25],[112,-.75],[124,-.4],[82,-1],[118,-1.2],[94,-.9],[106,-.15]].forEach(([x,d])=>{ jets+=`<circle cx="${x}" cy="142" r="1.4" fill="#9fdcff" class="jt" style="animation-delay:${d}s"/>`; }); }
-        let steam=''; if(heat){ [[80,0],[100,-1],[120,-.5]].forEach(([x,d])=>{ steam+=`<circle cx="${x}" cy="40" r="5" fill="#ffffff" class="st" style="animation-delay:${d}s"/>`; }); }
-        let plates=''; [76,86,96,106,116,126].forEach(x=>{ plates+=`<ellipse cx="${x}" cy="117" rx="3.2" ry="14" fill="#f6f6f6" stroke="#b8c0cc" stroke-width=".8"/>`; });
-        let cups=''; [[74,'#a8e0ff'],[90,'#ffd27a'],[106,'#a8e0ff'],[122,'#ff9aa8']].forEach(([x,k])=>{ cups+=`<path d="M${x} 72 h10 l-1.5 14 h-7 Z" fill="${k}" opacity=".85" stroke="#fff6" stroke-width=".6"/>`; });
-        sc=`${bg}${steam}
-          <rect x="56" y="36" width="88" height="128" rx="6" fill="#dfe3ea" stroke="#9aa3b5" stroke-width="1.5"/>
-          <rect x="56" y="36" width="88" height="16" rx="6" fill="#c9ced8"/>
-          <circle cx="66" cy="44" r="1.8" fill="${on?'#2EE86C':'#667'}" class="${on?'bl':''}"/>${disp(106,39)}
-          <rect x="63" y="56" width="74" height="102" rx="4" fill="#10263f" stroke="#7d8799"/>
-          <g clip-path="url(#dwc)">
-            ${cups}<line x1="66" y1="88" x2="134" y2="88" stroke="#9aa3b5" stroke-width="2"/>
-            <g class="${on?'a2':''}" style="transform-origin:100px 93px"><rect x="80" y="92" width="40" height="2.5" rx="1" fill="#b9c2d0"/></g>
-            ${plates}<line x1="66" y1="132" x2="134" y2="132" stroke="#9aa3b5" stroke-width="2"/>
-            ${jets}
-            <g class="${on?'arm':''}" style="transform-origin:100px 143px"><rect x="72" y="141.5" width="56" height="3" rx="1.5" fill="#cfd6e2"/></g><circle cx="100" cy="143" r="3" fill="#8a93a6"/>
-            ${heat?`<rect x="68" y="151" width="64" height="3" rx="1.5" fill="#FF3B1E" class="hg" style="filter:drop-shadow(0 0 5px #FF3B1E)"/>`:''}
-          </g>
-          <rect x="88" y="159" width="24" height="3" rx="1.5" fill="#9aa3b5"/>`;
-        css=`.arm{animation:ar .9s linear infinite} .a2{animation:ar 1.3s linear infinite reverse} .jt{animation:jt 1.1s ease-out infinite;opacity:0} .st{animation:st 2.4s ease-out infinite;opacity:0}`;
-      }
-      body=`<svg viewBox="0 0 200 200" width="100%"><defs><clipPath id="cw"><circle cx="100" cy="100" r="78"/></clipPath><clipPath id="dc"><circle cx="100" cy="114" r="30"/></clipPath><clipPath id="dwc"><rect x="63" y="56" width="74" height="102" rx="4"/></clipPath><linearGradient id="wbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2246"/><stop offset="1" stop-color="#3b4270"/></linearGradient></defs>
-        ${ring}<g clip-path="url(#cw)">${sc}</g><text x="100" y="192" text-anchor="middle" fill="#fff" font-size="${rem?14:17}" font-weight="700">${txt} ${u}${rem?` · ⏱ ${rem}`:''}</text></svg>`;
-      css+=` @keyframes rt{to{transform:rotate(360deg)}} @keyframes wv{to{transform:translateX(-20px)}} @keyframes bu{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-30px);opacity:0}} @keyframes sh{0%,100%{transform:translate(0,0)}25%{transform:translate(.9px,-.6px)}75%{transform:translate(-.9px,.6px)}} @keyframes hg{50%{opacity:.35}} @keyframes bl{50%{opacity:.2}} @keyframes ar{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}} @keyframes jt{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-70px);opacity:0}} @keyframes st{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:.6}100%{transform:translateY(-26px) scale(1.8);opacity:0}}
-        .bl{animation:bl 1s ease-in-out infinite} .hg{animation:hg 1.2s ease-in-out infinite} ha-card{background:transparent;box-shadow:none;border:none}`;
     } else if(c.style==='factory'){
       const mv=p>0.01, Lr=2*Math.PI*90*0.75, o=Lr*(1-p), sp=(1.8-1.4*p).toFixed(2), gl=(0.15+0.85*p).toFixed(2);
       body=`<svg viewBox="0 0 200 200" width="100%"><defs><clipPath id="cf"><circle cx="100" cy="100" r="78"/></clipPath><linearGradient id="cn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1640"/><stop offset="1" stop-color="#3a3f7a"/></linearGradient></defs>
@@ -218,8 +161,6 @@ class EnergyGaugeCard extends HTMLElement {
 const EGC_PRESETS = {
   'grid-gauge-card':     {style:'factory',  max:6000, name:'Grid',             label:'Grid Gauge Card',     desc:'Grid consumption gauge: factory, power pylon and house with animated power flow'},
   'solar-gauge-card':    {style:'solar',    max:5000, name:'Solar production', label:'Solar Gauge Card',    desc:'Solar production gauge: sun and clouds react to production, red/yellow/green ring'},
-  'washer-gauge-card':     {style:'washer',     max:2500, name:'Washing machine', label:'Washer Gauge Card',     desc:'Washing machine: drum spins faster in the spin cycle, water and bubbles while washing, heater glows when heating'},
-  'dishwasher-gauge-card': {style:'dishwasher', max:2500, name:'Dishwasher',      label:'Dishwasher Gauge Card', desc:'Dishwasher: spray arms and water jets while washing, heater and steam when heating'},
   'inverter-gauge-card': {style:'inverter', max:6000, name:'Inverter load',    label:'Inverter Gauge Card', desc:'Inverter load gauge: panels, battery state of charge, inverter and house'},
 };
 const egcPreset = (tag, pr) => class extends EnergyGaugeCard {

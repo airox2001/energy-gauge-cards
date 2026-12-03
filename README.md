@@ -8,8 +8,6 @@ Animated energy gauges for Home Assistant — grid consumption, solar production
 |---|---|
 | `custom:grid-gauge-card` | Grid consumption (factory style, default max 6000 W) |
 | `custom:solar-gauge-card` | Solar production (solar park style, default max 5000 W) |
-| `custom:washer-gauge-card` | Washing machine: drum spins (faster when spinning), water and bubbles, heater glows when heating; display shows OFF / WASH / SPIN / HEAT |
-| `custom:dishwasher-gauge-card` | Dishwasher: rotating spray arms and water jets, heater and steam when heating; display shows OFF / WASH / HEAT |
 | `custom:inverter-gauge-card` | Inverter load with battery (inverter style, default max 6000 W; add `pv` and `soc`) |
 | `custom:energy-gauge-card` | Generic gauge, pick any `style` below |
 
@@ -21,18 +19,6 @@ entity: sensor.grid_power
 ```yaml
 type: custom:solar-gauge-card
 entity: sensor.pv_power
-```
-
-```yaml
-type: custom:washer-gauge-card
-entity: sensor.washing_machine_power
-phase: sensor.washer_job_state        # optional
-end: sensor.washer_completion_time    # optional
-```
-
-```yaml
-type: custom:dishwasher-gauge-card
-entity: sensor.dishwasher_power
 ```
 
 ```yaml
@@ -49,8 +35,6 @@ soc: sensor.battery_soc
 | `factory` | Factory + power pylon + house with animated smoke and power flow — ideal for **grid consumption** |
 | `solar` | Solar park: the sun grows and clouds fade as production rises; red/yellow/green ring — ideal for **solar production** |
 | `inverter` | Panels → battery (shows SoC) → inverter → house — ideal for **inverter / battery consumption** |
-| `washer` | Washing machine (see washer-gauge-card) |
-| `dishwasher` | Dishwasher (see dishwasher-gauge-card) |
 | `industrial` | Brass industrial pressure gauge with bolts and yellow/red zones (`invert: true` puts the red zone at the low end) |
 | `sport` | Racing tachometer with redline |
 | `glass` | Glass dial with chrome bezel (default) |
@@ -76,11 +60,6 @@ soc: sensor.battery_soc
 | `soc` | — | `inverter` style: battery state‑of‑charge sensor (%) |
 | `invert` | `false` | `industrial` style: red zone at the low end (e.g. battery %) |
 | `height` | `130` | Gauge height in px |
-| `off_threshold` | `5` | `washer` / `dishwasher`: below this power (W) the appliance is OFF |
-| `heat_threshold` | `1200` | `washer` / `dishwasher`: above this power (W) the phase is HEAT |
-| `spin_threshold` | `250` | `washer`: between this and `heat_threshold` the phase is SPIN |
-| `phase` | — | `washer` / `dishwasher`: optional job-state sensor (e.g. SmartThings `sensor.*_washer_job_state`); the display then shows the real phase (WEIGH, WASH, RINSE, SPIN, DRY, END…) |
-| `end` | — | `washer` / `dishwasher`: optional completion-time sensor; shows the remaining time next to the power |
 | `show_style` | `false` | Show the style name under the label |
 
 Tapping the card opens the entity's more‑info dialog.
