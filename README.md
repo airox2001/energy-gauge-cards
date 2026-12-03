@@ -39,8 +39,6 @@ soc: sensor.battery_soc
 | `sport` | Racing tachometer with redline |
 | `glass` | Glass dial with chrome bezel (default) |
 | `futuristic` | Neon sci‑fi ring with rotating HUD |
-| `cyclist` | Cyclist pedalling faster as power rises |
-| `beach` | Beach scene with a sun that grows with power |
 | `wave` | Liquid wave level |
 
 ## Installation

@@ -1,15 +1,15 @@
 /* Energy Gauge Card — animated energy gauges for Home Assistant
  * https://github.com/airox2001/energy-gauge-cards
- * Styles: glass, sport, futuristic, industrial, cyclist, beach, factory, solar, inverter, wave
+ * Styles: glass, sport, futuristic, industrial, factory, solar, inverter, wave
  */
-const EGC_VERSION = "1.0.0";
+const EGC_VERSION = "1.1.0";
 
 class EnergyGaugeCard extends HTMLElement {
   setConfig(c){
     if(!c||!c.entity) throw new Error('entity is required');
     c=Object.assign({},c);
     // Backward-compatible Italian aliases
-    const IT={vetro:'glass',sportivo:'sport',futuristico:'futuristic',industriale:'industrial',ciclista:'cyclist',sole:'beach',fabbrica:'factory',parco:'solar',acqua:'wave'};
+    const IT={vetro:'glass',sportivo:'sport',futuristico:'futuristic',industriale:'industrial',fabbrica:'factory',parco:'solar',acqua:'wave'};
     if(c.stile&&!c.style) c.style=c.stile; if(c.inverti!==undefined&&c.invert===undefined) c.invert=c.inverti;
     if(c.altezza&&!c.height) c.height=c.altezza; if(c.mostra_stile!==undefined&&c.show_style===undefined) c.show_style=c.mostra_stile;
     if(IT[c.style]) c.style=IT[c.style];
@@ -86,47 +86,6 @@ class EnergyGaugeCard extends HTMLElement {
         <circle cx="100" cy="100" r="8" fill="url(#ott)" stroke="#333"/>
         <ellipse cx="85" cy="62" rx="50" ry="22" fill="#ffffff" opacity=".18" transform="rotate(-25 85 62)"/></svg>`;
       css='ha-card{background:transparent;box-shadow:none;border:none}';
-    } else if(c.style==='cyclist' || c.style==='beach'){
-      const mv=p>0.01, dur=(2.4-2*p).toFixed(2), Lr=2*Math.PI*90*0.75, o=Lr*(1-p);
-      const ring=`<circle cx="100" cy="100" r="97" fill="#0c0e22"/><circle cx="100" cy="100" r="90" fill="none" stroke="#ffffff1a" stroke-width="8" stroke-linecap="round" stroke-dasharray="${Lr} 999" transform="rotate(135 100 100)"/><circle cx="100" cy="100" r="90" fill="none" stroke="${cc}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${Lr} 999" stroke-dashoffset="${o}" transform="rotate(135 100 100)" style="filter:drop-shadow(0 0 6px ${cc})"/><text x="100" y="192" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">${txt} ${u}</text>`;
-      let sc='';
-      if(c.style==='cyclist'){
-        const H={x:92,y:110}; const leg=t=>{ const P={x:100+8*Math.cos(t),y:140+8*Math.sin(t)}; const dx=P.x-H.x, dy=P.y-H.y, d=Math.hypot(dx,dy), a=Math.atan2(dy,dx), b=Math.acos(Math.min(1,d/40)); return `${H.x},${H.y} ${(H.x+20*Math.cos(a-b)).toFixed(1)},${(H.y+20*Math.sin(a-b)).toFixed(1)} ${P.x.toFixed(1)},${P.y.toFixed(1)}`; };
-        const f1=[],f2=[]; for(let i=0;i<=12;i++){ const t=2*Math.PI*i/12; f1.push(leg(t)); f2.push(leg(t+Math.PI)); }
-        const an=f=>mv?`<animate attributeName="points" dur="${dur}s" repeatCount="indefinite" values="${f.join(';')}"/>`:'';
-        const ruota=(x)=>`<g class="w" style="transform-origin:${x}px 140px"><circle cx="${x}" cy="140" r="14" fill="none" stroke="#ddd" stroke-width="2.5"/><line x1="${x-14}" y1="140" x2="${x+14}" y2="140" stroke="#999"/><line x1="${x}" y1="126" x2="${x}" y2="154" stroke="#999"/><line x1="${x-10}" y1="130" x2="${x+10}" y2="150" stroke="#999"/><line x1="${x+10}" y1="130" x2="${x-10}" y2="150" stroke="#999"/></g>`;
-        sc=`<line x1="40" y1="155" x2="160" y2="155" stroke="#ffffff33" stroke-width="2"/>
-          <path d="M70 128 Q55 70 143 92" stroke="#777" stroke-width="1.5" fill="none"/>
-          ${mv?`<path d="M70 128 Q55 70 143 92" stroke="#FFE650" stroke-width="2.5" fill="none" stroke-dasharray="3 9" class="fl" style="filter:drop-shadow(0 0 3px #FFE650)"/>`:''}
-          <circle cx="150" cy="92" r="8" fill="rgba(255,230,80,${(0.12+0.88*p).toFixed(2)})" stroke="#fff8" style="filter:drop-shadow(0 0 ${(3+18*p).toFixed(0)}px #FFE650)"/><rect x="146" y="99" width="8" height="5" fill="#888"/>
-          ${ruota(75)}${ruota(128)}<rect x="66" y="123" width="7" height="9" rx="2" fill="#bbb"/>
-          <polyline points="75,140 100,140 92,112 122,112 128,140" fill="none" stroke="#4FD8FF" stroke-width="3" stroke-linejoin="round"/><line x1="75" y1="140" x2="92" y2="112" stroke="#4FD8FF" stroke-width="3"/>
-          <polyline points="${f2[0]}" fill="none" stroke="#1d4f8a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${an(f2)}</polyline>
-          <g class="w" style="transform-origin:100px 140px"><line x1="92" y1="140" x2="108" y2="140" stroke="#ccc" stroke-width="2.5"/></g>
-          <line x1="92" y1="110" x2="110" y2="92" stroke="#FF6A00" stroke-width="6" stroke-linecap="round"/><polyline points="110,93 118,103 122,111" fill="none" stroke="#ffd7b0" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="114" cy="84" r="7" fill="#ffd7b0"/><path d="M106 83 A8 8 0 0 1 122 82 Z" fill="#FF3B3B"/>
-          <polyline points="${f1[0]}" fill="none" stroke="#2a6fd0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">${an(f1)}</polyline>`;
-      } else {
-        const sr=(12+6*p).toFixed(1); let rays=''; for(let i=0;i<12;i++){ const a=i*Math.PI/6; rays+=`<line x1="${60+20*Math.cos(a)}" y1="${62+20*Math.sin(a)}" x2="${60+29*Math.cos(a)}" y2="${62+29*Math.sin(a)}" stroke="#FFC93C" stroke-width="2.5" stroke-linecap="round"/>`; }
-        sc=`<defs><clipPath id="cs"><circle cx="100" cy="100" r="78"/></clipPath><linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4f9a"/><stop offset="1" stop-color="#7fc4ff"/></linearGradient></defs>
-          <g clip-path="url(#cs)"><rect x="0" y="0" width="200" height="200" fill="url(#cielo)" opacity="${(0.45+0.55*p).toFixed(2)}"/>
-          <g class="onde"><path d="M-40 120 q10 -4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V134 H-40 Z" fill="#1b6fa8"/></g>
-          <rect x="0" y="132" width="200" height="80" fill="#e6c27a"/>
-          <g class="ry" style="transform-origin:60px 62px;opacity:${(0.4+0.6*p).toFixed(2)}">${rays}</g>
-          <circle cx="60" cy="62" r="${sr}" fill="#FFD84A" style="filter:drop-shadow(0 0 ${(6+14*p).toFixed(0)}px #FFC93C)"/>
-          ${mv?`<line x1="72" y1="72" x2="136" y2="122" stroke="#FFE650" stroke-width="2.5" stroke-dasharray="3 9" class="fl" style="opacity:${(0.3+0.7*p).toFixed(2)};filter:drop-shadow(0 0 3px #FFE650)"/>`:''}
-          <line x1="140" y1="136" x2="140" y2="152" stroke="#777" stroke-width="2.5"/>
-          <polygon points="124,122 152,114 157,134 129,142" fill="#123a7a" stroke="#9cd" stroke-width="1.5" class="pv"/><line x1="138" y1="118" x2="143" y2="138" stroke="#9cd8"/><line x1="126.5" y1="132" x2="154.5" y2="124" stroke="#9cd8"/>
-          <text x="150" y="166" font-size="14" style="opacity:${(0.3+0.7*p).toFixed(2)}">⚡</text>
-          <rect x="50" y="146" width="70" height="5" rx="1" fill="#FF3B6B"/>
-          <polyline points="72,142 66,132 59,137" fill="none" stroke="#f2c29b" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="62" cy="141" r="6" fill="#f2c29b"/><rect x="58" y="138" width="9" height="2.5" rx="1" fill="#111"/>
-          <g class="br" style="transform-origin:84px 146px"><ellipse cx="84" cy="144" rx="15" ry="4.5" fill="#3fa9f5"/></g>
-          <line x1="98" y1="145" x2="119" y2="145" stroke="#f2c29b" stroke-width="5" stroke-linecap="round"/></g>`;
-      }
-      body=`<svg viewBox="0 0 200 200" width="100%">${ring}${sc}</svg>`;
-      css=`@keyframes rt{to{transform:rotate(360deg)}} @keyframes fl{to{stroke-dashoffset:-24}} @keyframes br{50%{transform:scaleY(1.3)}} @keyframes on{to{transform:translateX(20px)}} @keyframes pv{50%{filter:brightness(1.6)}}
-        ${mv?`.w{animation:rt ${dur}s linear infinite} .fl{animation:fl ${(1.6-1.2*p).toFixed(2)}s linear infinite} .pv{animation:pv ${dur}s ease-in-out infinite}`:''} .ry{animation:rt 14s linear infinite} .br{animation:br 3s ease-in-out infinite} .onde{animation:on 3s linear infinite} ha-card{background:transparent;box-shadow:none;border:none}`;
     } else if(c.style==='factory'){
       const mv=p>0.01, Lr=2*Math.PI*90*0.75, o=Lr*(1-p), sp=(1.8-1.4*p).toFixed(2), gl=(0.15+0.85*p).toFixed(2);
       body=`<svg viewBox="0 0 200 200" width="100%"><defs><clipPath id="cf"><circle cx="100" cy="100" r="78"/></clipPath><linearGradient id="cn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1640"/><stop offset="1" stop-color="#3a3f7a"/></linearGradient></defs>
