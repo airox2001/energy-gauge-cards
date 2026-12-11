@@ -1,5 +1,9 @@
 # Energy Gauge Cards
 
+![Grid, solar, inverter and battery gauges](images/energy-gauges.png)
+
+![Glass, sport, futuristic and wave styles](images/gauge-styles.png)
+
 Animated energy gauges for Home Assistant — grid consumption, solar production, inverter/battery and classic dial styles.
 
 ## Cards
