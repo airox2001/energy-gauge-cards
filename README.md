@@ -47,7 +47,10 @@ soc: sensor.battery_soc
 
 ## Installation
 
-**HACS (custom repository):** HACS → ⋮ → Custom repositories → add `https://github.com/airox2001/energy-gauge-cards`, category **Dashboard**, then install *Energy Gauge Cards*.
+**Home Assistant Marketplace (2026.11 and newer):** Settings → Marketplace, search for *Energy Gauge Cards* and install it.
+If it is not in the catalog yet, use **Add from link** with `https://github.com/airox2001/energy-gauge-cards` (type: Dashboard).
+
+**HACS (2026.10 and older):** HACS → ⋮ → Custom repositories → `https://github.com/airox2001/energy-gauge-cards`, category **Dashboard**, then install *Energy Gauge Cards*.
 
 **Manual:** copy `energy-gauge-card.js` into `/config/www/` and add the resource `/local/energy-gauge-card.js` (type: JavaScript module) in Settings → Dashboards → Resources.
 
