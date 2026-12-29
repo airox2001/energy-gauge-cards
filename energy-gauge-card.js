@@ -2,12 +2,13 @@
  * https://github.com/airox2001/energy-gauge-cards
  * Styles: glass, sport, futuristic, industrial, factory, solar, inverter, wave
  */
-const EGC_VERSION = "1.1.1";
+const EGC_VERSION = "2.0.0";
 // Escape for every value that comes from entities or config before it goes into innerHTML/SVG
 const EGC_ESC = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const EGC_NUM = (v, d) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN); return Number.isFinite(n) ? n : d; };
 
 class EnergyGaugeCard extends HTMLElement {
+  static get egcOwn(){ return true; }
   setConfig(c){
     if(!c||!c.entity) throw new Error('entity is required');
     c=Object.assign({},c);
@@ -160,21 +161,30 @@ class EnergyGaugeCard extends HTMLElement {
     this.shadowRoot.querySelector('ha-card').onclick=()=>{ const e=new Event('hass-more-info',{bubbles:true,composed:true}); e.detail={entityId:c.entity}; this.dispatchEvent(e); };
   }
 }
-// Dedicated cards: one per energy gauge, style fixed
+// Dedicated cards: one per energy gauge, style fixed.
+// Tags carry the egc- prefix so they never clash with other cards (e.g. another "solar-gauge-card"
+// in the HACS catalog). Old 1.1.x tags are kept as aliases only when free; "solar-gauge-card" is NOT
+// kept: it belongs to another catalog card, and taking it first would break that card.
 const EGC_PRESETS = {
-  'grid-gauge-card':     {style:'factory',  max:6000, name:'Grid',             label:'Grid Gauge Card',     desc:'Grid consumption gauge: factory, power pylon and house with animated power flow'},
-  'solar-gauge-card':    {style:'solar',    max:5000, name:'Solar production', label:'Solar Gauge Card',    desc:'Solar production gauge: sun and clouds react to production, red/yellow/green ring'},
-  'inverter-gauge-card': {style:'inverter', max:6000, name:'Inverter load',    label:'Inverter Gauge Card', desc:'Inverter load gauge: panels, battery state of charge, inverter and house'},
+  'egc-grid-gauge-card':     {old:'grid-gauge-card',     style:'factory',  max:6000, name:'Grid',             label:'Grid Gauge Card',     desc:'Grid consumption gauge: factory, power pylon and house with animated power flow'},
+  'egc-solar-gauge-card':    {style:'solar',    max:5000, name:'Solar production', label:'Solar Gauge Card',    desc:'Solar production gauge: sun and clouds react to production, red/yellow/green ring'},
+  'egc-inverter-gauge-card': {old:'inverter-gauge-card', style:'inverter', max:6000, name:'Inverter load',    label:'Inverter Gauge Card', desc:'Inverter load gauge: panels, battery state of charge, inverter and house'},
 };
 const egcPreset = (tag, pr) => class extends EnergyGaugeCard {
   setConfig(c){ if(!c||!c.entity) throw new Error('entity is required'); super.setConfig(Object.assign({max:pr.max}, c, {style:pr.style})); }
   static getStubConfig(h){ const e=Object.keys(h.states).find(k=>k.startsWith('sensor.')&&h.states[k].attributes.unit_of_measurement==='W')||'sensor.power'; return {entity:e, max:pr.max}; }
 };
+// Define a tag only if it is free; each tag gets its own class (one constructor cannot be defined twice).
+const egcDefine = (tag, mk) => { if(customElements.get(tag)) return false; try{ customElements.define(tag, mk()); return true; }catch(e){ return false; } };
+const egcList = (type, name, description) => { if(!window.customCards.some(x=>x&&x.type===type)) window.customCards.push({type,name,description,preview:true}); };
 window.customCards=window.customCards||[];
-if(!customElements.get('energy-gauge-card')) customElements.define('energy-gauge-card',EnergyGaugeCard);
-window.customCards.push({type:'energy-gauge-card',name:'Energy Gauge Card',description:'Animated energy gauges in many styles: factory, solar, inverter, industrial, sport, glass and more',preview:true});
+// Generic card: "energy-gauge-card" is this project's own name; "egc-energy-gauge-card" is always there as a safe fallback.
+const egcMainOwn = egcDefine('energy-gauge-card', ()=>EnergyGaugeCard) || !!(customElements.get('energy-gauge-card')||{}).egcOwn; // egcOwn: also true if this file was loaded twice
+egcDefine('egc-energy-gauge-card', ()=>class extends EnergyGaugeCard {});
+egcList(egcMainOwn?'energy-gauge-card':'egc-energy-gauge-card','Energy Gauge Card','Animated energy gauges in many styles: factory, solar, inverter, industrial, sport, glass and more');
 for(const [tag,pr] of Object.entries(EGC_PRESETS)){
-  if(!customElements.get(tag)) customElements.define(tag, egcPreset(tag,pr));
-  window.customCards.push({type:tag,name:pr.label,description:pr.desc,preview:true});
+  egcDefine(tag, ()=>egcPreset(tag,pr));
+  if(pr.old) egcDefine(pr.old, ()=>egcPreset(pr.old,pr)); // legacy alias, only if free
+  egcList(tag, pr.label, pr.desc);
 }
 console.info(`%c ENERGY-GAUGE-CARD %c v${EGC_VERSION} `,'color:#fff;background:#c0161c;font-weight:700','color:#c0161c;background:#fff');

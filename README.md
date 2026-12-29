@@ -10,23 +10,36 @@ Animated energy gauges for Home Assistant — grid consumption, solar production
 
 | Card | Use |
 |---|---|
-| `custom:grid-gauge-card` | Grid consumption (factory style, default max 6000 W) |
-| `custom:solar-gauge-card` | Solar production (solar park style, default max 5000 W) |
-| `custom:inverter-gauge-card` | Inverter load with battery (inverter style, default max 6000 W; add `pv` and `soc`) |
+| `custom:egc-grid-gauge-card` | Grid consumption (factory style, default max 6000 W) |
+| `custom:egc-solar-gauge-card` | Solar production (solar park style, default max 5000 W) |
+| `custom:egc-inverter-gauge-card` | Inverter load with battery (inverter style, default max 6000 W; add `pv` and `soc`) |
 | `custom:energy-gauge-card` | Generic gauge, pick any `style` below |
 
+> **Card names changed in 2.0.0.** The dedicated cards now use the `egc-` prefix
+> (`egc-grid-gauge-card`, `egc-solar-gauge-card`, `egc-inverter-gauge-card`) so they never clash
+> with other cards in the catalog.
+>
+> **`custom:solar-gauge-card` no longer works from 2.0.0:** that name belongs to another card in the
+> catalog, so this card does not register it any more. Change it to `custom:egc-solar-gauge-card`
+> in your dashboards.
+>
+> The other old names (`grid-gauge-card`, `inverter-gauge-card`) still work if no other installed
+> card uses them, but switching to the `egc-` names is recommended.
+> `energy-gauge-card` keeps its name; `egc-energy-gauge-card` is an equivalent alias you can use
+> if another card ever takes `energy-gauge-card`.
+
 ```yaml
-type: custom:grid-gauge-card
+type: custom:egc-grid-gauge-card
 entity: sensor.grid_power
 ```
 
 ```yaml
-type: custom:solar-gauge-card
+type: custom:egc-solar-gauge-card
 entity: sensor.pv_power
 ```
 
 ```yaml
-type: custom:inverter-gauge-card
+type: custom:egc-inverter-gauge-card
 entity: sensor.inverter_load_power
 pv: sensor.pv_power
 soc: sensor.battery_soc
@@ -47,10 +60,9 @@ soc: sensor.battery_soc
 
 ## Installation
 
-**Home Assistant Marketplace (2026.11 and newer):** Settings → Marketplace, search for *Energy Gauge Cards* and install it.
-If it is not in the catalog yet, use **Add from link** with `https://github.com/airox2001/energy-gauge-cards` (type: Dashboard).
-
-**HACS (2026.10 and older):** HACS → ⋮ → Custom repositories → `https://github.com/airox2001/energy-gauge-cards`, category **Dashboard**, then install *Energy Gauge Cards*.
+**HACS (recommended):** Energy Gauge Cards is in the default HACS catalog.
+Open HACS → search for **Energy Gauge Cards** → **Download** → refresh the browser.
+On Home Assistant 2026.11 and newer HACS is built in: you find it under **Settings → Marketplace**.
 
 **Manual:** copy `energy-gauge-card.js` into `/config/www/` and add the resource `/local/energy-gauge-card.js` (type: JavaScript module) in Settings → Dashboards → Resources.
 
