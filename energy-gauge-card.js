@@ -2,7 +2,10 @@
  * https://github.com/airox2001/energy-gauge-cards
  * Styles: glass, sport, futuristic, industrial, factory, solar, inverter, wave
  */
-const EGC_VERSION = "1.1.0";
+const EGC_VERSION = "1.1.1";
+// Escape for every value that comes from entities or config before it goes into innerHTML/SVG
+const EGC_ESC = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const EGC_NUM = (v, d) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN); return Number.isFinite(n) ? n : d; };
 
 class EnergyGaugeCard extends HTMLElement {
   setConfig(c){
@@ -13,7 +16,7 @@ class EnergyGaugeCard extends HTMLElement {
     if(c.stile&&!c.style) c.style=c.stile; if(c.inverti!==undefined&&c.invert===undefined) c.invert=c.inverti;
     if(c.altezza&&!c.height) c.height=c.altezza; if(c.mostra_stile!==undefined&&c.show_style===undefined) c.show_style=c.mostra_stile;
     if(IT[c.style]) c.style=IT[c.style];
-    this.c=Object.assign({min:0,max:3000,style:'glass'},c); if(!this.shadowRoot) this.attachShadow({mode:'open'}); this._k=null;
+    this.c=Object.assign({min:0,max:3000,style:'glass'},c); this.c.min=EGC_NUM(this.c.min,0); this.c.max=EGC_NUM(this.c.max,3000); this.c.height=EGC_NUM(this.c.height,0)||130; if(!this.shadowRoot) this.attachShadow({mode:'open'}); this._k=null;
   }
   static getStubConfig(h){ const e=Object.keys(h.states).find(k=>k.startsWith('sensor.')&&h.states[k].attributes.unit_of_measurement==='W')||'sensor.power'; return {entity:e, style:'industrial', min:0, max:3000}; }
   getCardSize(){ return 5; }
@@ -21,9 +24,9 @@ class EnergyGaugeCard extends HTMLElement {
   col(p){ return p<0.5?'#2EE86C':(p<0.8?'#FFC93C':'#FF3B3B'); }
   set hass(h){
     const c=this.c, s=h.states[c.entity]; const v=s?parseFloat(s.state):NaN; const val=isNaN(v)?0:v;
-    const p=Math.max(0,Math.min(1,(val-c.min)/(c.max-c.min))); const nome=c.name||(s?s.attributes.friendly_name:c.entity);
-    const u=c.unit||(s&&s.attributes.unit_of_measurement)||''; const txt=isNaN(v)?'--':Math.round(v);
-    const ex=(c.pv&&h.states[c.pv]?h.states[c.pv].state:'')+'|'+(c.soc&&h.states[c.soc]?h.states[c.soc].state:''); const k=c.style+txt+nome+ex; if(k===this._k) return; this._k=k;
+    const p=Math.max(0,Math.min(1,(val-c.min)/(c.max-c.min))); const nome=EGC_ESC(c.name||(s?s.attributes.friendly_name:c.entity));
+    const uRaw=String(c.unit||(s&&s.attributes.unit_of_measurement)||''), u=EGC_ESC(uRaw); const txt=isNaN(v)?'--':Math.round(v);
+    const ex=(c.pv&&h.states[c.pv]?h.states[c.pv].state:'')+'|'+(c.soc&&h.states[c.soc]?h.states[c.soc].state:''); const k=c.style+'|'+txt+'|'+nome+'|'+u+'|'+ex; if(k===this._k) return; this._k=k;
     const cc=this.col(p); let body='', css='';
     if(c.style==='glass'){
       const a0=-225, ang=a0+270*p; let t='';
@@ -68,7 +71,7 @@ class EnergyGaugeCard extends HTMLElement {
     } else if(c.style==='industrial'){
       const a0=-225, ang=a0+270*p; let t='', nums='', bolts='';
       for(let i=0;i<=50;i++){ const a=(a0+270*i/50)*Math.PI/180, big=i%10===0, mid=i%5===0, r1=big?66:(mid?70:73); t+=`<line x1="${100+r1*Math.cos(a)}" y1="${100+r1*Math.sin(a)}" x2="${100+77*Math.cos(a)}" y2="${100+77*Math.sin(a)}" stroke="#1a1a1a" stroke-width="${big?2.5:1}"/>`;
-        if(big){ nums+=`<text x="${100+54*Math.cos(a)}" y="${104+54*Math.sin(a)}" text-anchor="middle" fill="#1a1a1a" font-size="11" font-weight="bold" font-family="Arial Black,Arial">${(c.max>=1000&&u!=='%')?Math.round((c.min+(c.max-c.min)*i/50)/1000*10)/10:Math.round(c.min+(c.max-c.min)*i/50)}</text>`; } }
+        if(big){ nums+=`<text x="${100+54*Math.cos(a)}" y="${104+54*Math.sin(a)}" text-anchor="middle" fill="#1a1a1a" font-size="11" font-weight="bold" font-family="Arial Black,Arial">${(c.max>=1000&&uRaw!=='%')?Math.round((c.min+(c.max-c.min)*i/50)/1000*10)/10:Math.round(c.min+(c.max-c.min)*i/50)}</text>`; } }
       for(let i=0;i<6;i++){ const a=i*Math.PI/3+Math.PI/6; bolts+=`<circle cx="${100+90*Math.cos(a)}" cy="${100+90*Math.sin(a)}" r="4" fill="url(#bul)" stroke="#333" stroke-width=".8"/><line x1="${100+90*Math.cos(a)-2.5}" y1="${100+90*Math.sin(a)}" x2="${100+90*Math.cos(a)+2.5}" y2="${100+90*Math.sin(a)}" stroke="#333" stroke-width="1"/>`; }
       const fz=c.invert?[.2,.5,0,.2]:[.5,.8,.8,1], A=f=>(a0+270*f)*Math.PI/180, gy=A(fz[0]), ry=A(fz[1]), rs=A(fz[2]), re=A(fz[3]);
       body=`<svg viewBox="0 0 200 200" width="100%"><defs>
@@ -80,7 +83,7 @@ class EnergyGaugeCard extends HTMLElement {
         <path d="M${100+74*Math.cos(gy)} ${100+74*Math.sin(gy)} A74 74 0 0 1 ${100+74*Math.cos(ry)} ${100+74*Math.sin(ry)}" stroke="#e0a800" stroke-width="6" fill="none"/>
         <path d="M${100+74*Math.cos(rs)} ${100+74*Math.sin(rs)} A74 74 0 0 1 ${100+74*Math.cos(re)} ${100+74*Math.sin(re)}" stroke="#c0161c" stroke-width="6" fill="none"/>
         ${t}${nums}
-        <text x="100" y="78" text-anchor="middle" fill="#1a1a1a" font-size="9" font-family="Arial" letter-spacing="1">${(c.max>=1000&&u!=='%')?'kW':u}</text>
+        <text x="100" y="78" text-anchor="middle" fill="#1a1a1a" font-size="9" font-family="Arial" letter-spacing="1">${(c.max>=1000&&uRaw!=='%')?'kW':u}</text>
         <rect x="74" y="128" width="52" height="18" fill="#111" stroke="#8a6a2a" stroke-width="1.5"/><text x="100" y="141" text-anchor="middle" fill="#f3e7c4" font-size="12" font-family="Courier New,monospace" font-weight="bold">${txt} ${u}</text>
         <g transform="rotate(${ang+90} 100 100)" style="transition:transform .8s"><polygon points="97.5,114 102.5,114 101,24 99,24" fill="#c0161c" style="filter:drop-shadow(1px 2px 1px #0006)"/></g>
         <circle cx="100" cy="100" r="8" fill="url(#ott)" stroke="#333"/>
@@ -152,8 +155,8 @@ class EnergyGaugeCard extends HTMLElement {
         <text x="100" y="120" text-anchor="middle" fill="#ffffffcc" font-size="12">${u} · ${Math.round(p*100)}%</text></svg>`;
       css=`@keyframes mv{from{transform:translateX(0)}to{transform:translateX(100px)}} .o1{animation:mv 4s linear infinite} .o2{animation:mv 2.6s linear infinite reverse} ha-card{background:transparent;box-shadow:none;border:none}`;
     }
-    this.shadowRoot.innerHTML=`<style>ha-card{padding:8px;text-align:center;color:#fff;cursor:pointer} svg{display:block;margin:0 auto;height:${c.height||130}px;width:auto;max-width:100%} .s{display:${c.show_style?'block':'none'}}.n{font-size:15px;font-weight:600;margin-top:2px;text-shadow:0 1px 4px #000}.s{font-size:10px;opacity:.6;text-transform:uppercase;letter-spacing:1px}${css}</style>
-    <ha-card>${body}<div class="n">${nome}</div><div class="s">${c.style}</div></ha-card>`;
+    this.shadowRoot.innerHTML=`<style>ha-card{padding:8px;text-align:center;color:#fff;cursor:pointer} svg{display:block;margin:0 auto;height:${c.height}px;width:auto;max-width:100%} .s{display:${c.show_style?'block':'none'}}.n{font-size:15px;font-weight:600;margin-top:2px;text-shadow:0 1px 4px #000}.s{font-size:10px;opacity:.6;text-transform:uppercase;letter-spacing:1px}${css}</style>
+    <ha-card>${body}<div class="n">${nome}</div><div class="s">${EGC_ESC(c.style)}</div></ha-card>`;
     this.shadowRoot.querySelector('ha-card').onclick=()=>{ const e=new Event('hass-more-info',{bubbles:true,composed:true}); e.detail={entityId:c.entity}; this.dispatchEvent(e); };
   }
 }
