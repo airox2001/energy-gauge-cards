@@ -83,6 +83,9 @@ On Home Assistant 2026.11 and newer HACS is built in: you find it under **Settin
 
 Tapping the card opens the entity's more‑info dialog.
 
+If the `entity` does not exist (a typo, a renamed sensor), the card says **Entity not found: `<id>`**
+(**Entità non trovata: `<id>`** when Home Assistant is in Italian) and recovers by itself when the entity appears.
+
 ## Examples
 
 ```yaml

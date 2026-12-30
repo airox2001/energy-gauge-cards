@@ -2,9 +2,10 @@
  * https://github.com/airox2001/energy-gauge-cards
  * Styles: glass, sport, futuristic, industrial, factory, solar, inverter, wave
  */
-const EGC_VERSION = "2.0.0";
+const EGC_VERSION = "2.0.1";
 // Escape for every value that comes from entities or config before it goes into innerHTML/SVG
 const EGC_ESC = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const EGC_OWN = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k);
 const EGC_NUM = (v, d) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN); return Number.isFinite(n) ? n : d; };
 
 class EnergyGaugeCard extends HTMLElement {
@@ -16,15 +17,21 @@ class EnergyGaugeCard extends HTMLElement {
     const IT={vetro:'glass',sportivo:'sport',futuristico:'futuristic',industriale:'industrial',fabbrica:'factory',parco:'solar',acqua:'wave'};
     if(c.stile&&!c.style) c.style=c.stile; if(c.inverti!==undefined&&c.invert===undefined) c.invert=c.inverti;
     if(c.altezza&&!c.height) c.height=c.altezza; if(c.mostra_stile!==undefined&&c.show_style===undefined) c.show_style=c.mostra_stile;
-    if(IT[c.style]) c.style=IT[c.style];
+    if(EGC_OWN(IT,c.style)) c.style=IT[c.style];
     this.c=Object.assign({min:0,max:3000,style:'glass'},c); this.c.min=EGC_NUM(this.c.min,0); this.c.max=EGC_NUM(this.c.max,3000); this.c.height=EGC_NUM(this.c.height,0)||130; if(!this.shadowRoot) this.attachShadow({mode:'open'}); this._k=null;
   }
-  static getStubConfig(h){ const e=Object.keys(h.states).find(k=>k.startsWith('sensor.')&&h.states[k].attributes.unit_of_measurement==='W')||'sensor.power'; return {entity:e, style:'industrial', min:0, max:3000}; }
+  static getStubConfig(h){ const e=Object.keys(h.states).find(k=>k.startsWith('sensor.')&&h.states[k].attributes.unit_of_measurement==='W')||'sensor.power'; return {entity:e}; }
   getCardSize(){ return 5; }
   getGridOptions(){ return {columns:6, rows:5}; }
   col(p){ return p<0.5?'#2EE86C':(p<0.8?'#FFC93C':'#FF3B3B'); }
   set hass(h){
-    const c=this.c, s=h.states[c.entity]; const v=s?parseFloat(s.state):NaN; const val=isNaN(v)?0:v;
+    const c=this.c, s=h.states[c.entity];
+    if(!s){ // main entity missing: say so (user's language), recover by itself when it appears
+      const lg=String((h.locale&&h.locale.language)||h.language||''), k='nf|'+lg+'|'+c.entity; if(k===this._k) return; this._k=k;
+      this.shadowRoot.innerHTML=`<style>ha-card{display:block;padding:16px;color:var(--error-color,#db4437);font-weight:600;overflow-wrap:anywhere}</style><ha-card role="alert">${lg.startsWith('it')?'Entità non trovata':'Entity not found'}: ${EGC_ESC(c.entity)}</ha-card>`;
+      return;
+    }
+    const v=s?parseFloat(s.state):NaN; const val=isNaN(v)?0:v;
     const p=Math.max(0,Math.min(1,(val-c.min)/(c.max-c.min))); const nome=EGC_ESC(c.name||(s?s.attributes.friendly_name:c.entity));
     const uRaw=String(c.unit||(s&&s.attributes.unit_of_measurement)||''), u=EGC_ESC(uRaw); const txt=isNaN(v)?'--':Math.round(v);
     const ex=(c.pv&&h.states[c.pv]?h.states[c.pv].state:'')+'|'+(c.soc&&h.states[c.soc]?h.states[c.soc].state:''); const k=c.style+'|'+txt+'|'+nome+'|'+u+'|'+ex; if(k===this._k) return; this._k=k;
@@ -172,7 +179,7 @@ const EGC_PRESETS = {
 };
 const egcPreset = (tag, pr) => class extends EnergyGaugeCard {
   setConfig(c){ if(!c||!c.entity) throw new Error('entity is required'); super.setConfig(Object.assign({max:pr.max}, c, {style:pr.style})); }
-  static getStubConfig(h){ const e=Object.keys(h.states).find(k=>k.startsWith('sensor.')&&h.states[k].attributes.unit_of_measurement==='W')||'sensor.power'; return {entity:e, max:pr.max}; }
+  static getStubConfig(h){ const e=Object.keys(h.states).find(k=>k.startsWith('sensor.')&&h.states[k].attributes.unit_of_measurement==='W')||'sensor.power'; return {entity:e}; }
 };
 // Define a tag only if it is free; each tag gets its own class (one constructor cannot be defined twice).
 const egcDefine = (tag, mk) => { if(customElements.get(tag)) return false; try{ customElements.define(tag, mk()); return true; }catch(e){ return false; } };
